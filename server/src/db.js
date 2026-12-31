@@ -131,8 +131,6 @@ export async function initSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
-    ALTER TABLE cruises ADD COLUMN IF NOT EXISTS route_released_at TIMESTAMPTZ;
-
     CREATE TABLE IF NOT EXISTS cruise_rsvps (
       cruise_id INTEGER REFERENCES cruises(id) ON DELETE CASCADE,
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,

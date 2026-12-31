@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { api } from '../api.js';
@@ -12,7 +12,7 @@ import { useCoDriver } from '../hooks/useCoDriver.js';
 import { usePushToTalk } from '../hooks/usePushToTalk.js';
 import { showDistance } from '../codriver.js';
 import { markerHtml } from '../carIcons.js';
-import { bearingDegrees, directionsUrl, isAhead, radioChirp, sosAlarm, speak, unlockAudio, vibrate, warningChime } from '../alerts.js';
+import { bearingDegrees, directionsUrl, isAhead, sosAlarm, speak, unlockAudio, vibrate, warningChime } from '../alerts.js';
 
 const DEFAULT_CENTER = [30.2672, -97.7431]; // Austin, TX — used until we know where the user is
 const REPORT_TYPES = [
@@ -96,28 +96,11 @@ export default function MapPage() {
   const ptt = usePushToTalk({ voiceOnRef: alertsOnRef });
   const [myCruises, setMyCruises] = useState([]);
   const [pttTarget, setPttTarget] = useState('nearby'); // 'nearby' or a cruise id
-  const [routeDrop, setRouteDrop] = useState(null); // name of a cruise whose route was just released
-  const loadMyCruises = useCallback(() => {
+  useEffect(() => {
     api('/cruises')
       .then(({ cruises }) => setMyCruises(cruises.filter((c) => c.my_rsvp || c.creator_id === user.id)))
       .catch(() => {});
   }, [user.id]);
-  useEffect(() => {
-    loadMyCruises();
-    const unsubs = [
-      subscribe('cruise:update', loadMyCruises),
-      subscribe('cruise:route-released', ({ name }) => {
-        setRouteDrop(name);
-        setTimeout(() => setRouteDrop(null), 12_000);
-        if (alertsOnRef.current) {
-          radioChirp();
-          speak(`Route is live for ${name}.`);
-        }
-        loadMyCruises();
-      }),
-    ];
-    return () => unsubs.forEach((fn) => fn());
-  }, [loadMyCruises, subscribe]);
   const togglePtt = () => {
     if (ptt.recording) ptt.stop();
     else
@@ -385,7 +368,6 @@ export default function MapPage() {
             <button className="secondary" onClick={codriver.stop}>Stop</button>
           </div>
         )}
-        {routeDrop && <div className="banner ptt-banner">🗺️ Route is live for {routeDrop}</div>}
         {ptt.incoming && (
           <div className="banner ptt-banner">
             📻 {ptt.incoming.nickname}
@@ -457,15 +439,6 @@ export default function MapPage() {
         <RecenterOnce position={myPosition} />
         <ClickToSetLocation enabled={manualMode && !pickingDestination} onPick={manualSetPosition} />
         <ClickToSetLocation enabled={pickingDestination} onPick={goTo} />
-        {myCruises
-          .filter((c) => c.route?.length > 0 && c.meet_lat != null)
-          .map((c) => (
-            <Polyline
-              key={`cruise-${c.id}`}
-              positions={[[c.meet_lat, c.meet_lng], ...c.route.map((p) => [p.lat, p.lng])]}
-              pathOptions={{ color: '#ffb000', weight: 5, opacity: 0.85, dashArray: '8 8' }}
-            />
-          ))}
         {codriver.route && (
           <Polyline positions={codriver.route.coords} pathOptions={{ color: '#ff3b3b', weight: 6, opacity: 0.85 }} />
         )}

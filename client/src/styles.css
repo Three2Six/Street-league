@@ -1383,17 +1383,3 @@ button.secondary {
   background: #4a1414;
   color: #ffb3b3;
 }
-
-/* Secret cruise route */
-.cruise-route-host {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 8px 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #1c2028;
-  font-weight: 600;
-}

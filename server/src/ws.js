@@ -167,10 +167,6 @@ export function hasOnlineUsers() {
   return clients.size > 0;
 }
 
-export function isUserOnline(userId) {
-  return clients.has(userId);
-}
-
 export function broadcast(type, payload) {
   for (const set of clients.values()) {
     for (const ws of set) send(ws, type, payload);
