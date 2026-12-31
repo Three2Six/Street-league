@@ -2,7 +2,7 @@
   "nav": {
     "map": "Carte",
     "challenges": "Défis",
-    "cruises": "Balades",
+    "cruises": "Rassos",
     "leaderboard": "Classement",
     "chat": "Chat",
     "contact": "Contact",
@@ -35,7 +35,7 @@
     "features": {
       "liveMap": { "title": "Carte en direct", "blurb": "Voyez tous les conducteurs près de vous, en temps réel." },
       "challenges": { "title": "Défis", "blurb": "Course point à point ou en roulant. Chronométrée. Classée." },
-      "cruises": { "title": "Balades", "blurb": "Organisez la sortie, le lieu est révélé le jour même." },
+      "cruises": { "title": "Rassos", "blurb": "Organisez le rasso. Seuls les inscrits voient le lieu." },
       "chat": { "title": "Chat", "blurb": "Votre fil local, plus le chat mondial. Sachez qui roule." },
       "sos": { "title": "SOS", "blurb": "Un appui alerte tous les conducteurs dans un rayon de 16 km." }
     },

@@ -35,7 +35,7 @@
     "features": {
       "liveMap": { "title": "Mappa in diretta", "blurb": "Vedi ogni pilota vicino a te, in tempo reale." },
       "challenges": { "title": "Sfide", "blurb": "Gara punto a punto o in corsa. Cronometrata. In classifica." },
-      "cruises": { "title": "Raduni", "blurb": "Organizza il raduno, la posizione viene svelata il giorno stesso." },
+      "cruises": { "title": "Raduni", "blurb": "Organizza il raduno. Solo chi partecipa vede il luogo." },
       "chat": { "title": "Chat", "blurb": "La tua linea cittadina, più la chat globale. Sai chi c'è in giro." },
       "sos": { "title": "SOS", "blurb": "Un tocco avvisa tutti i piloti entro 16 km." }
     },

@@ -35,7 +35,7 @@
     "features": {
       "liveMap": { "title": "Mapa ao vivo", "blurb": "Vê todos os condutores perto de ti, em tempo real." },
       "challenges": { "title": "Desafios", "blurb": "Corrida ponto a ponto ou em andamento. Cronometrada. Com ranking." },
-      "cruises": { "title": "Encontros", "blurb": "Organiza o encontro, a localização é revelada no próprio dia." },
+      "cruises": { "title": "Encontros", "blurb": "Organiza o encontro. Só quem confirma vê o local." },
       "chat": { "title": "Chat", "blurb": "A tua linha da cidade, mais o chat global. Sabe quem está por aí." },
       "sos": { "title": "SOS", "blurb": "Um toque avisa todos os condutores num raio de 16 km." }
     },

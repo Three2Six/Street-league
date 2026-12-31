@@ -474,7 +474,9 @@ body {
   flex: 1;
 }
 
-input {
+input,
+textarea {
+  font-family: inherit;
   background: #0f1115;
   border: 1px solid #2f3646;
   color: #e8eaed;
@@ -1226,4 +1228,16 @@ button.secondary {
   color: #f2f2f2;
   margin: 4px 0 10px;
   text-align: center;
+}
+
+/* Meets */
+.secondary-link {
+  display: inline-flex;
+  align-items: center;
+  background: #262b36;
+  color: #e8eaed;
+  padding: 10px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
 }

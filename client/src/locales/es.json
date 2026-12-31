@@ -2,7 +2,7 @@
   "nav": {
     "map": "Mapa",
     "challenges": "Retos",
-    "cruises": "Cruceros",
+    "cruises": "Quedadas",
     "leaderboard": "Ranking",
     "chat": "Chat",
     "contact": "Contacto",
@@ -35,7 +35,7 @@
     "features": {
       "liveMap": { "title": "Mapa en vivo", "blurb": "Ve a cada conductor cerca de ti, ahora mismo." },
       "challenges": { "title": "Retos", "blurb": "Carrera de punto a punto o rodada. Cronometrada. Con ranking." },
-      "cruises": { "title": "Cruceros", "blurb": "Organiza la quedada, la ubicación se revela el mismo día." },
+      "cruises": { "title": "Quedadas", "blurb": "Organiza la quedada. Solo quien confirma ve el lugar." },
       "chat": { "title": "Chat", "blurb": "Tu línea de ciudad, más el chat global. Sabe quién está fuera." },
       "sos": { "title": "SOS", "blurb": "Un toque avisa a todos los conductores en un radio de 16 km." }
     },

@@ -158,6 +158,7 @@ export async function initSchema() {
   // Additive migrations for tables that may already exist from before roll races were added.
   await pool.query(`
     ALTER TABLE live_locations ADD COLUMN IF NOT EXISTS speed_mps DOUBLE PRECISION;
+    ALTER TABLE cruises ADD COLUMN IF NOT EXISTS parking TEXT;
     ALTER TABLE challenges ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'route';
     ALTER TABLE challenges ALTER COLUMN start_lat DROP NOT NULL;
     ALTER TABLE challenges ALTER COLUMN start_lng DROP NOT NULL;

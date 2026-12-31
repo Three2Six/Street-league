@@ -2,7 +2,7 @@
   "nav": {
     "map": "Map",
     "challenges": "Challenges",
-    "cruises": "Cruises",
+    "cruises": "Meets",
     "leaderboard": "Leaderboard",
     "chat": "Chat",
     "contact": "Contact",
@@ -35,7 +35,7 @@
     "features": {
       "liveMap": { "title": "Live Map", "blurb": "See every driver near you, right now." },
       "challenges": { "title": "Challenges", "blurb": "Point-to-point or roll race. Timed. Ranked." },
-      "cruises": { "title": "Cruises", "blurb": "Plan the meet, location drops day-of." },
+      "cruises": { "title": "Meets", "blurb": "Plan the meet. Only drivers who RSVP see the spot." },
       "chat": { "title": "Chat", "blurb": "Your city line, plus global. Know who's out." },
       "sos": { "title": "SOS", "blurb": "One tap alerts every driver within 10 miles." }
     },

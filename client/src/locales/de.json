@@ -2,7 +2,7 @@
   "nav": {
     "map": "Karte",
     "challenges": "Challenges",
-    "cruises": "Ausfahrten",
+    "cruises": "Treffen",
     "leaderboard": "Bestenliste",
     "chat": "Chat",
     "contact": "Kontakt",
@@ -35,7 +35,7 @@
     "features": {
       "liveMap": { "title": "Live-Karte", "blurb": "Sieh jeden Fahrer in deiner Nähe, in Echtzeit." },
       "challenges": { "title": "Challenges", "blurb": "Punkt-zu-Punkt oder Rollrennen. Zeitgenommen. Mit Rangliste." },
-      "cruises": { "title": "Ausfahrten", "blurb": "Treffen planen, Standort wird am selben Tag freigegeben." },
+      "cruises": { "title": "Treffen", "blurb": "Treffen planen. Nur Fahrer mit Zusage sehen den Ort." },
       "chat": { "title": "Chat", "blurb": "Dein Stadt-Chat, plus global. Wisse, wer unterwegs ist." },
       "sos": { "title": "SOS", "blurb": "Ein Tipp alarmiert jeden Fahrer im Umkreis von 16 km." }
     },

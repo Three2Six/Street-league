@@ -138,6 +138,18 @@ export default function MapPage() {
     });
   };
 
+  // Meets this driver RSVP'd to (or hosts). The server only sends the spot to those drivers.
+  const [meets, setMeets] = useState([]);
+  useEffect(() => {
+    const loadMeets = () =>
+      api('/cruises')
+        .then(({ cruises }) => setMeets(cruises.filter((c) => c.revealed && c.meet_lat != null)))
+        .catch(() => {});
+    loadMeets();
+    const unsubs = [subscribe('cruise:new', loadMeets), subscribe('cruise:update', loadMeets)];
+    return () => unsubs.forEach((fn) => fn());
+  }, [subscribe]);
+
   useEffect(() => {
     api('/reports')
       .then(({ reports }) => setReports(Object.fromEntries(reports.map((r) => [r.id, r]))))
@@ -432,6 +444,26 @@ export default function MapPage() {
                 {r.description && <p>{r.description}</p>}
                 <div className="muted">{r.confirms} confirmation{r.confirms === 1 ? '' : 's'}</div>
                 <button onClick={() => confirmReport(r.id)}>Still there 👍</button>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+        {meets.map((m) => (
+          <Marker key={`meet-${m.id}`} position={[m.meet_lat, m.meet_lng]} icon={divIcon('📍', 'marker-emoji')}>
+            <Popup>
+              <div className="report-popup">
+                <strong>{m.name}</strong>
+                <div className="muted">{new Date(m.starts_at).toLocaleString()} · {m.rsvp_count} going</div>
+                {m.parking && (
+                  <p>
+                    <strong>Parking:</strong> {m.parking}
+                  </p>
+                )}
+                {m.description && <p>{m.description}</p>}
+                <a className="sos-directions-button" href={directionsUrl(m.meet_lat, m.meet_lng)} target="_blank" rel="noopener noreferrer">
+                  Directions
+                </a>
               </div>
             </Popup>
           </Marker>
