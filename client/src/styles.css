@@ -1334,3 +1334,52 @@ button.secondary {
 .avatar-picker-menu {
   min-width: 200px;
 }
+
+/* Push-to-talk */
+.ptt-dock {
+  position: absolute;
+  top: 76px;
+  right: 16px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ptt-fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  background: #1c2028;
+  border: 2px solid #4a90ff;
+  padding: 0;
+}
+
+.ptt-fab.recording {
+  background: #d9273d;
+  border-color: #ff8a8a;
+  animation: sos-fab-pulse 1.2s ease-out infinite;
+}
+
+.ptt-target {
+  max-width: 160px;
+  font-size: 0.75rem;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #171a21;
+  color: #fff;
+  border: 1px solid #2f3646;
+}
+
+.ptt-banner {
+  background: #10233f;
+  color: #cfe3ff;
+  font-weight: 700;
+}
+
+.ptt-recording {
+  background: #4a1414;
+  color: #ffb3b3;
+}
