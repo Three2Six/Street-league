@@ -64,6 +64,33 @@ router.post('/:id/confirm', requireAuth, async (req, res) => {
   res.json({ report: rows[0] });
 });
 
+// "No, it's gone": a driver passing the spot says the report is no longer there. Two different
+// drivers saying so (or the person who reported it) removes it right away for everyone.
+const GONE_VOTES_TO_REMOVE = 2;
+router.post('/:id/gone', requireAuth, async (req, res) => {
+  const reportId = Number(req.params.id);
+  const { rows: found } = await pool.query('SELECT user_id FROM reports WHERE id = $1', [reportId]);
+  if (!found[0]) return res.status(404).json({ error: 'Report not found' });
+
+  try {
+    await pool.query('INSERT INTO report_dismissals (report_id, user_id) VALUES ($1, $2)', [reportId, req.userId]);
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'Already answered' });
+    throw err;
+  }
+
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS votes FROM report_dismissals WHERE report_id = $1', [
+    reportId,
+  ]);
+  const votes = rows[0].votes;
+  if (found[0].user_id === req.userId || votes >= GONE_VOTES_TO_REMOVE) {
+    await pool.query('DELETE FROM reports WHERE id = $1', [reportId]);
+    broadcast('report:removed', { id: reportId });
+    return res.json({ removed: true, votes });
+  }
+  res.json({ removed: false, votes });
+});
+
 // Periodic sweep of expired reports so every client's map stays in sync. Skipped while nobody is
 // online, so the database can sleep (reads already hide expired reports, so nothing stale shows).
 setInterval(async () => {

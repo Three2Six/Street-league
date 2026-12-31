@@ -56,6 +56,13 @@ export async function initSchema() {
       expires_at TIMESTAMPTZ NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS report_dismissals (
+      report_id INTEGER REFERENCES reports(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (report_id, user_id)
+    );
+
     CREATE TABLE IF NOT EXISTS report_confirmations (
       report_id INTEGER REFERENCES reports(id) ON DELETE CASCADE,
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,

@@ -1148,3 +1148,35 @@ button.secondary {
 .chat-input-row input {
   flex: 1;
 }
+
+/* Driving alerts */
+.ahead-banner {
+  background: #4a3510;
+  color: #ffd27a;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.still-there-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.still-there-banner button {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.sos-directions-button {
+  background: #ff4d4d;
+  color: #fff;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
