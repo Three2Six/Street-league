@@ -28,7 +28,7 @@ export default function BillingSuccessPage() {
 
   return (
     <div className="centered">
-      <p>Payment received — unlocking Redline League…</p>
+      <p>Payment received — unlocking Project Street League…</p>
     </div>
   );
 }

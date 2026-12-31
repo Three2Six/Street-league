@@ -35,13 +35,13 @@ export default function SignupPage() {
     <div className="auth-page">
       <PageBackground image="/backgrounds/auth-nav.png" />
       <form className="auth-form" onSubmit={onSubmit}>
-        <img src="/logo-badge.png" alt="Redline League" className="auth-logo" />
+        <img src="/logo-badge.png" alt="Project Street League" className="auth-logo" />
         <h1>{t('signup.title')}</h1>
         <p className="auth-subtitle">{t('signup.subtitle')}</p>
         {error && <div className="error-banner">{error}</div>}
         <label>
           {t('signup.nicknameLabel')}
-          <input value={form.nickname} onChange={update('nickname')} placeholder="RedlineRiley" required minLength={3} maxLength={20} />
+          <input value={form.nickname} onChange={update('nickname')} placeholder="StreetRiley" required minLength={3} maxLength={20} />
         </label>
         <label>
           {t('signup.emailLabel')}

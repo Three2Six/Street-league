@@ -1,6 +1,6 @@
 {
   "appId": "com.streetleague.app",
-  "appName": "Street League",
+  "appName": "Project Street League",
   "webDir": "dist",
   "server": {
     "url": "https://street-league-d6w8.onrender.com",
