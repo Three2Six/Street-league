@@ -50,7 +50,7 @@ export default function NavBar() {
         <NavLink to="/contact" className={({ isActive }) => (isActive ? 'active' : '')}>{t('nav.contact')}</NavLink>
       </div>
       <div className="navbar-user">
-        {!user.paid_at && (
+        {!user.paid_at && !user.free_mode && (
           <button className="trial-badge" onClick={upgrade} disabled={upgrading}>
             {upgrading ? t('nav.redirecting') : t('nav.trialBadge', { days: daysLeft })}
           </button>

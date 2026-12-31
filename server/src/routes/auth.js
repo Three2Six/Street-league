@@ -6,14 +6,14 @@ import { pool } from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { broadcast } from '../ws.js';
 import { FOUNDER_AVATARS, ALL_AVATARS } from '../avatars.js';
-import { hasActiveAccess } from '../access.js';
+import { hasActiveAccess, isFreeMode } from '../access.js';
 
 const router = Router();
 const REFERRAL_BONUS_POINTS = 25;
 
 // The client trusts this computed flag rather than re-deriving access itself, since it depends
 // on BETA_ENDS_AT — a server-only env var the client has no way to see.
-const withActive = (user) => ({ ...user, active: hasActiveAccess(user) });
+const withActive = (user) => ({ ...user, active: hasActiveAccess(user), free_mode: isFreeMode() });
 
 // Whether the beta is open RIGHT NOW — snapshotted onto new signups as users.founder so it
 // stays true for them even after BETA_ENDS_AT later moves or passes.
