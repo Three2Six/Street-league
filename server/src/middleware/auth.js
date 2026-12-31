@@ -30,7 +30,12 @@ export function requireAuth(req, res, next) {
 // driver's free trial has expired and they haven't paid.
 export function requireActive(req, res, next) {
   requireAuth(req, res, async () => {
-    const { rows } = await pool.query('SELECT paid_at, trial_ends_at FROM users WHERE id = $1', [req.userId]);
+    let rows;
+    try {
+      ({ rows } = await pool.query('SELECT paid_at, trial_ends_at FROM users WHERE id = $1', [req.userId]));
+    } catch (err) {
+      return next(err); // database down: let the error handler answer instead of crashing
+    }
     if (!rows[0]) return res.status(404).json({ error: 'User not found' });
     if (!hasActiveAccess(rows[0])) {
       return res.status(402).json({ error: 'Your free trial has ended — upgrade to keep using Project Street League.' });

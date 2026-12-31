@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './asyncErrors.js';
 import express from 'express';
 import cors from 'cors';
 import http from 'node:http';
@@ -61,8 +62,25 @@ app.get('*', (req, res, next) => {
   res.sendFile(path.join(clientDist, 'index.html'), (err) => err && next(err));
 });
 
+// Errors that mean the database can't be reached right now (asleep, out of free hours, or
+// restarting). Visitors get a plain message instead of a crash.
+function isDatabaseDown(err) {
+  const text = `${err?.code || ''} ${err?.message || ''}`.toLowerCase();
+  return (
+    ['econnrefused', 'enotfound', 'etimedout', 'econnreset', '57p01', '57p03', '53300', 'xx000'].some((c) => text.includes(c)) ||
+    text.includes('quota') ||
+    text.includes('connection terminated') ||
+    text.includes('timeout exceeded when trying to connect') ||
+    text.includes('compute time')
+  );
+}
+
 app.use((err, req, res, next) => {
   console.error(err);
+  if (res.headersSent) return next(err);
+  if (isDatabaseDown(err)) {
+    return res.status(503).json({ error: "The app's database is asleep right now. Please try again later." });
+  }
   res.status(500).json({ error: 'Internal server error' });
 });
 
