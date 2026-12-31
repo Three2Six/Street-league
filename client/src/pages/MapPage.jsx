@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { api } from '../api.js';
 import { useWs } from '../context/WsContext.jsx';
@@ -8,6 +8,8 @@ import { useLocation } from '../context/LocationContext.jsx';
 import { DEVICES, isBluetoothSupported } from '../telemetry/devices.js';
 import { distanceMiles, mpsToMph } from '../geo.js';
 import PageBackground from '../components/PageBackground.jsx';
+import { useCoDriver } from '../hooks/useCoDriver.js';
+import { showDistance } from '../codriver.js';
 import { bearingDegrees, directionsUrl, isAhead, sosAlarm, speak, unlockAudio, vibrate, warningChime } from '../alerts.js';
 
 const DEFAULT_CENTER = [30.2672, -97.7431]; // Austin, TX — used until we know where the user is
@@ -78,6 +80,43 @@ export default function MapPage() {
   const askedRef = useRef(new Set()); // report ids already asked "still there?"
   const myPositionRef = useRef(myPosition);
   myPositionRef.current = myPosition;
+
+  // Co-driver mode
+  const codriver = useCoDriver({ position: myPosition, speedMps, voiceOnRef: alertsOnRef });
+  const [codriverOpen, setCodriverOpen] = useState(false);
+  const [pickingDestination, setPickingDestination] = useState(false);
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeResults, setPlaceResults] = useState([]);
+  const [placeSearching, setPlaceSearching] = useState(false);
+
+  const openCodriver = () => {
+    unlockAudio();
+    setPlaceQuery('');
+    setPlaceResults([]);
+    codriver.setError('');
+    setCodriverOpen(true);
+  };
+
+  const searchPlaces = async (e) => {
+    e?.preventDefault();
+    if (!placeQuery.trim()) return;
+    setPlaceSearching(true);
+    codriver.setError('');
+    try {
+      setPlaceResults(await codriver.search(placeQuery.trim()));
+    } catch (err) {
+      codriver.setError(err.message);
+    } finally {
+      setPlaceSearching(false);
+    }
+  };
+
+  const goTo = async (lat, lng) => {
+    setPickingDestination(false);
+    const ok = await codriver.start([lat, lng]);
+    if (ok) setCodriverOpen(false);
+    else setCodriverOpen(true);
+  };
 
   useEffect(() => {
     alertsOnRef.current = alertsOn;
@@ -294,6 +333,21 @@ export default function MapPage() {
       <PageBackground image="/backgrounds/map-nav.png" dim="light" />
       <div className="banner-stack">
         {(geoError || actionError) && <div className="banner">{actionError || geoError}</div>}
+        {codriver.active && (
+          <div className="banner codriver-banner">
+            <span className="codriver-call">
+              🧭 {codriver.nextCall ? `${showDistance(codriver.nextCall.meters)} · ${codriver.nextCall.text}` : 'Follow the road'}
+            </span>
+            {codriver.metersLeft != null && <span className="muted">{showDistance(codriver.metersLeft)} to go</span>}
+            <button className="secondary" onClick={codriver.stop}>Stop</button>
+          </div>
+        )}
+        {pickingDestination && (
+          <div className="banner warning">
+            Tap the map where you want to go.{' '}
+            <button className="secondary" onClick={() => setPickingDestination(false)}>Cancel</button>
+          </div>
+        )}
         {aheadWarning && (
           <div className="banner ahead-banner" onClick={() => setAheadWarning(null)}>
             {REPORT_EMOJI[aheadWarning.report.type] || '❗'} {REPORT_LABEL[aheadWarning.report.type] || 'Hazard'} reported ahead —{' '}
@@ -345,7 +399,16 @@ export default function MapPage() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <RecenterOnce position={myPosition} />
-        <ClickToSetLocation enabled={manualMode} onPick={manualSetPosition} />
+        <ClickToSetLocation enabled={manualMode && !pickingDestination} onPick={manualSetPosition} />
+        <ClickToSetLocation enabled={pickingDestination} onPick={goTo} />
+        {codriver.route && (
+          <Polyline positions={codriver.route.coords} pathOptions={{ color: '#ff3b3b', weight: 6, opacity: 0.85 }} />
+        )}
+        {codriver.destination && (
+          <Marker position={codriver.destination} icon={divIcon('🏁', 'marker-emoji')}>
+            <Popup>Finish</Popup>
+          </Marker>
+        )}
         <FlyTo target={flyTarget} />
 
         {myPosition && (
@@ -403,6 +466,13 @@ export default function MapPage() {
           <button className={`toggle-button ${manualMode ? 'active' : ''}`} onClick={() => setManualMode((m) => !m)}>
             {manualMode ? 'Manual position: on (click map)' : 'Use GPS'}
           </button>
+          <button
+            className={`toggle-button ${codriver.active ? 'active' : ''}`}
+            onClick={codriver.active ? codriver.stop : openCodriver}
+            title="Rally-style turn-by-turn voice calls"
+          >
+            {codriver.active ? '🧭 Stop co-driver' : '🧭 Co-driver'}
+          </button>
           <button className={`toggle-button ${alertsOn ? 'active' : ''}`} onClick={toggleAlerts} title="Sound and voice warnings">
             {alertsOn ? '🔊 Alerts on' : '🔇 Alerts off'}
           </button>
@@ -438,6 +508,47 @@ export default function MapPage() {
               <button onClick={confirmReportHere}>Drop it</button>
               <button className="secondary" onClick={() => setPendingReportType(null)}>Cancel</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {codriverOpen && (
+        <div className="modal-backdrop" onClick={() => setCodriverOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>🧭 Co-driver: where to?</h3>
+            <p className="muted">
+              Calls each turn out loud: light (up to 30°), medium (31–60°), hard (61° and up). Keep your eyes on the road and
+              obey all traffic laws.
+            </p>
+            <form onSubmit={searchPlaces} className="codriver-search">
+              <input placeholder="Address or place" value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)} />
+              <button type="submit" disabled={placeSearching || codriver.loading}>
+                {placeSearching ? 'Searching…' : 'Search'}
+              </button>
+            </form>
+            {placeResults.length > 0 && (
+              <div className="codriver-results">
+                {placeResults.map((p, i) => (
+                  <button key={i} className="secondary" disabled={codriver.loading} onClick={() => goTo(p.lat, p.lng)}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {codriver.error && <div className="banner">{codriver.error}</div>}
+            <div className="modal-actions">
+              <button
+                className="secondary"
+                onClick={() => {
+                  setCodriverOpen(false);
+                  setPickingDestination(true);
+                }}
+              >
+                Tap the map instead
+              </button>
+              <button className="secondary" onClick={() => setCodriverOpen(false)}>Cancel</button>
+            </div>
+            {codriver.loading && <p className="muted">Finding a route…</p>}
           </div>
         </div>
       )}

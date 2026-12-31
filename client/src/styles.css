@@ -1180,3 +1180,39 @@ button.secondary {
   text-decoration: none;
   flex-shrink: 0;
 }
+
+/* Co-driver mode */
+.codriver-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #10233f;
+  color: #cfe3ff;
+}
+
+.codriver-call {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.codriver-search {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.codriver-search input {
+  flex: 1;
+}
+
+.codriver-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.codriver-results button {
+  text-align: left;
+}
