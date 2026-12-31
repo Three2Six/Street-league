@@ -45,6 +45,8 @@ export default function LandingPage() {
       <div className="landing-content">
         <img src="/logo-badge.png" alt="Project Street League" className="landing-logo" />
 
+        <div className="landing-tagline">The culture. The cars. The meets.</div>
+
         <div className="landing-badge">{t('landing.badge')}</div>
 
         <h1 className="landing-headline">
