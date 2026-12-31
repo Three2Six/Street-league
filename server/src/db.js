@@ -138,6 +138,32 @@ export async function initSchema() {
       PRIMARY KEY (cruise_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS car_notes (
+      id SERIAL PRIMARY KEY,
+      to_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      from_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      read_at TIMESTAMPTZ,
+      hidden_at TIMESTAMPTZ
+    );
+
+    CREATE TABLE IF NOT EXISTS user_blocks (
+      blocker_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      blocked_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (blocker_id, blocked_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS note_reports (
+      id SERIAL PRIMARY KEY,
+      note_id INTEGER REFERENCES car_notes(id) ON DELETE SET NULL,
+      reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      from_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      body TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
     CREATE TABLE IF NOT EXISTS page_views (
       id SERIAL PRIMARY KEY,
       visitor_id TEXT NOT NULL,
@@ -151,6 +177,8 @@ export async function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_users_points ON users (points DESC);
     CREATE INDEX IF NOT EXISTS idx_sos_status ON sos_alerts (status, expires_at);
     CREATE INDEX IF NOT EXISTS idx_cruises_starts_at ON cruises (starts_at);
+    CREATE INDEX IF NOT EXISTS idx_car_notes_to ON car_notes (to_user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_car_notes_from ON car_notes (from_user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_page_views_created_at ON page_views (created_at);
     CREATE INDEX IF NOT EXISTS idx_page_views_visitor ON page_views (visitor_id);
   `);
@@ -159,6 +187,7 @@ export async function initSchema() {
   await pool.query(`
     ALTER TABLE live_locations ADD COLUMN IF NOT EXISTS speed_mps DOUBLE PRECISION;
     ALTER TABLE cruises ADD COLUMN IF NOT EXISTS parking TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS notes_enabled BOOLEAN NOT NULL DEFAULT true;
     ALTER TABLE challenges ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'route';
     ALTER TABLE challenges ALTER COLUMN start_lat DROP NOT NULL;
     ALTER TABLE challenges ALTER COLUMN start_lng DROP NOT NULL;

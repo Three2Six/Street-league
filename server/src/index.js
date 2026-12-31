@@ -19,6 +19,7 @@ import billingRoutes, { stripeWebhook, ensureFounderPromo } from './routes/billi
 import trackRoutes from './routes/track.js';
 import adminRoutes from './routes/admin.js';
 import navRoutes from './routes/nav.js';
+import notesRoutes from './routes/notes.js';
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
@@ -49,6 +50,7 @@ app.use('/api/trophies', trophiesRoutes);
 app.use('/api/track', trackRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/nav', navRoutes);
+app.use('/api/notes', notesRoutes);
 
 // Serve the built client (client/dist) so a single service can host both the API and the app —
 // the client already calls /api and /ws with relative, same-origin paths, so no separate static

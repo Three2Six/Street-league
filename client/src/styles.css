@@ -1241,3 +1241,79 @@ button.secondary {
   text-decoration: none;
   font-weight: 600;
 }
+
+/* Car notes */
+.note-input {
+  width: 100%;
+  resize: vertical;
+}
+.note-count {
+  text-align: right;
+  font-size: 0.8rem;
+}
+.notes-inbox {
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.notes-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.note-item {
+  border: 1px solid #262b36;
+  border-radius: 8px;
+  padding: 10px;
+  background: #11141a;
+}
+.note-unread {
+  border-color: #ff5a36;
+}
+.note-item p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.note-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.note-actions button,
+.notes-blocked button {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+}
+.notes-blocked {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.notes-fab {
+  position: absolute;
+  top: 70px;
+  right: 16px;
+  z-index: 1000;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 800;
+  background: #262b36;
+  border: 2px solid #ff5a36;
+}
+.notes-toggle input {
+  width: auto;
+  padding: 0;
+}

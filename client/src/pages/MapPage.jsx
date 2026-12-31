@@ -8,6 +8,7 @@ import { useLocation } from '../context/LocationContext.jsx';
 import { DEVICES, isBluetoothSupported } from '../telemetry/devices.js';
 import { distanceMiles, mpsToMph } from '../geo.js';
 import PageBackground from '../components/PageBackground.jsx';
+import { LeaveNoteModal, NotesInbox } from '../components/CarNotes.jsx';
 import { useCoDriver } from '../hooks/useCoDriver.js';
 import { showDistance } from '../codriver.js';
 import { bearingDegrees, directionsUrl, isAhead, sosAlarm, speak, unlockAudio, vibrate, warningChime } from '../alerts.js';
@@ -69,6 +70,11 @@ export default function MapPage() {
   const [actionError, setActionError] = useState('');
   const [sosAlerts, setSosAlerts] = useState({}); // id -> alert
   const [sosModalOpen, setSosModalOpen] = useState(false);
+  // Car notes: a driver whose car you tapped to leave a note, your mailbox, and its unread count.
+  // New notes only update the count; nothing pops up or speaks, so it's safe while driving.
+  const [noteFor, setNoteFor] = useState(null);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [unreadNotes, setUnreadNotes] = useState(0);
   const [sosMessage, setSosMessage] = useState('');
   const [sosSending, setSosSending] = useState(false);
   const [flyTarget, setFlyTarget] = useState(null);
@@ -148,6 +154,13 @@ export default function MapPage() {
     loadMeets();
     const unsubs = [subscribe('cruise:new', loadMeets), subscribe('cruise:update', loadMeets)];
     return () => unsubs.forEach((fn) => fn());
+  }, [subscribe]);
+
+  useEffect(() => {
+    api('/notes/count')
+      .then(({ unread }) => setUnreadNotes(unread))
+      .catch(() => {});
+    return subscribe('notes:count', ({ unread }) => setUnreadNotes(unread));
   }, [subscribe]);
 
   useEffect(() => {
@@ -425,13 +438,23 @@ export default function MapPage() {
 
         {myPosition && (
           <Marker position={myPosition} icon={divIcon(user.avatar || '🚗', 'marker-emoji marker-self')}>
-            <Popup>You ({user.nickname})</Popup>
+            <Popup>
+              <div className="report-popup">
+                <strong>You ({user.nickname})</strong>
+                <button onClick={() => setInboxOpen(true)}>📬 Notes{unreadNotes > 0 ? ` (${unreadNotes})` : ''}</button>
+              </div>
+            </Popup>
           </Marker>
         )}
 
         {othersList.map((u) => (
           <Marker key={u.id} position={[u.lat, u.lng]} icon={divIcon(u.avatar || '🚙', 'marker-emoji')}>
-            <Popup>{u.nickname}</Popup>
+            <Popup>
+              <div className="report-popup">
+                <strong>{u.nickname}</strong>
+                <button onClick={() => setNoteFor({ id: u.id, nickname: u.nickname })}>📝 Leave a note</button>
+              </div>
+            </Popup>
           </Marker>
         ))}
 
@@ -491,6 +514,9 @@ export default function MapPage() {
 
       <button className="sos-fab" onClick={openSosModal} title="Alert drivers within 10 miles that you need help">
         🆘 SOS
+      </button>
+      <button className="notes-fab" onClick={() => setInboxOpen(true)} title="Notes drivers left on your car">
+        📬{unreadNotes > 0 ? ` ${unreadNotes}` : ''}
       </button>
 
       <div className="map-toolbar">
@@ -584,6 +610,9 @@ export default function MapPage() {
           </div>
         </div>
       )}
+
+      {noteFor && <LeaveNoteModal driver={noteFor} onClose={() => setNoteFor(null)} />}
+      {inboxOpen && <NotesInbox onClose={() => setInboxOpen(false)} />}
 
       {sosModalOpen && (
         <div className="modal-backdrop" onClick={() => setSosModalOpen(false)}>
