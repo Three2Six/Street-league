@@ -111,6 +111,13 @@ function send(ws, type, payload) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type, payload }));
 }
 
+// True while at least one user has the app open. Background jobs check this so the database
+// can go to sleep when nobody is using the app (the free Neon plan only allows so many awake
+// hours a month).
+export function hasOnlineUsers() {
+  return clients.size > 0;
+}
+
 export function broadcast(type, payload) {
   for (const set of clients.values()) {
     for (const ws of set) send(ws, type, payload);

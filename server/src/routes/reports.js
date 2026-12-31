@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireActive as requireAuth } from '../middleware/auth.js';
-import { broadcast } from '../ws.js';
+import { broadcast, hasOnlineUsers } from '../ws.js';
 
 const router = Router();
 const TYPES = new Set(['cop', 'construction', 'debris', 'crash', 'hazard']);
@@ -64,10 +64,16 @@ router.post('/:id/confirm', requireAuth, async (req, res) => {
   res.json({ report: rows[0] });
 });
 
-// Periodic sweep of expired reports so every client's map stays in sync.
+// Periodic sweep of expired reports so every client's map stays in sync. Skipped while nobody is
+// online, so the database can sleep (reads already hide expired reports, so nothing stale shows).
 setInterval(async () => {
-  const { rows } = await pool.query(`DELETE FROM reports WHERE expires_at <= now() RETURNING id`);
-  for (const row of rows) broadcast('report:removed', { id: row.id });
+  if (!hasOnlineUsers()) return;
+  try {
+    const { rows } = await pool.query(`DELETE FROM reports WHERE expires_at <= now() RETURNING id`);
+    for (const row of rows) broadcast('report:removed', { id: row.id });
+  } catch (err) {
+    console.error('Report sweep failed', err.message);
+  }
 }, 60_000);
 
 export default router;

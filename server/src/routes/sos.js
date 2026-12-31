@@ -2,7 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { requireActive as requireAuth } from '../middleware/auth.js';
-import { broadcast, broadcastTo } from '../ws.js';
+import { broadcast, broadcastTo, hasOnlineUsers } from '../ws.js';
 import { distanceMeters } from '../utils/geo.js';
 
 const router = Router();
@@ -75,14 +75,20 @@ router.post('/:id/resolve', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Safety net in case someone never comes back to resolve their own alert.
+// Safety net in case someone never comes back to resolve their own alert. Skipped while nobody is
+// online, so the database can sleep (reads already hide expired alerts).
 setInterval(async () => {
-  const { rows } = await pool.query(
-    `UPDATE sos_alerts SET status = 'resolved', resolved_at = now()
-     WHERE status = 'active' AND expires_at <= now()
-     RETURNING id`
-  );
-  for (const row of rows) broadcast('sos:resolved', { id: row.id });
+  if (!hasOnlineUsers()) return;
+  try {
+    const { rows } = await pool.query(
+      `UPDATE sos_alerts SET status = 'resolved', resolved_at = now()
+       WHERE status = 'active' AND expires_at <= now()
+       RETURNING id`
+    );
+    for (const row of rows) broadcast('sos:resolved', { id: row.id });
+  } catch (err) {
+    console.error('SOS sweep failed', err.message);
+  }
 }, 60_000);
 
 export default router;

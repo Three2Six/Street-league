@@ -8,6 +8,10 @@ export const pool = new Pool({
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 });
 
+// An idle connection can drop when the database goes to sleep. Log it instead of letting the
+// unhandled 'error' event crash the whole server.
+pool.on('error', (err) => console.error('Database connection error', err.message));
+
 export async function initSchema() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (

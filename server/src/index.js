@@ -68,12 +68,21 @@ const server = http.createServer(app);
 initWs(server);
 
 const port = process.env.PORT || 4000;
-initSchema()
-  .then(() => {
-    server.listen(port, () => console.log(`Redline League server listening on :${port}`));
+
+// Start serving right away, even if the database is unreachable (for example when the free
+// Neon plan's monthly hours run out). The app then stays up instead of crash-looping, and it
+// keeps retrying the database every 5 minutes, so it recovers by itself once the hours refill.
+server.listen(port, () => console.log(`Redline League server listening on :${port}`));
+
+const SCHEMA_RETRY_MS = 5 * 60_000;
+async function connectDatabase() {
+  try {
+    await initSchema();
+    console.log('Database ready');
     ensureFounderPromo().catch((err) => console.error('Failed to set up founder promo code', err));
-  })
-  .catch((err) => {
-    console.error('Failed to initialize database schema', err);
-    process.exit(1);
-  });
+  } catch (err) {
+    console.error('Failed to initialize database schema, retrying in 5 minutes:', err.message);
+    setTimeout(connectDatabase, SCHEMA_RETRY_MS);
+  }
+}
+connectDatabase();
