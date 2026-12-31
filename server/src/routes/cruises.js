@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireActive as requireAuth } from '../middleware/auth.js';
-import { broadcast } from '../ws.js';
+import { broadcast, broadcastTo, isUserOnline } from '../ws.js';
 
 const router = Router();
 const REVEAL_WINDOW_MS = 60 * 60 * 1000; // location + route reveal 1 hour before start
@@ -15,17 +15,30 @@ function isRevealed(startsAt) {
 // the hour) or the requester is the one who set the location in the first place. This happens
 // server-side, not just in the UI, so the coordinates are never actually sent to a client that
 // shouldn't have them yet — hiding it in the browser wouldn't be hiding it at all.
+// The route is the host's secret: only the host sees it until they tap "Release route", and then
+// only drivers who RSVP'd get it. Releasing it also shows the crew the meet-up spot.
 function shapeCruise(row, userId) {
-  const revealed = isRevealed(row.starts_at) || row.creator_id === userId;
-  const { meet_lat, meet_lng, route, ...rest } = row;
-  return {
+  const isCreator = row.creator_id === userId;
+  const routeReleased = Boolean(row.route_released_at);
+  const crewHasRoute = isCreator || (routeReleased && Boolean(row.my_rsvp));
+  const revealed = isRevealed(row.starts_at) || isCreator || crewHasRoute;
+  const { meet_lat, meet_lng, route, route_released_at, rsvp_ids, ...rest } = row;
+  const shaped = {
     ...rest,
     revealed,
     reveal_at: new Date(Date.parse(row.starts_at) - REVEAL_WINDOW_MS).toISOString(),
     meet_lat: revealed ? meet_lat : null,
     meet_lng: revealed ? meet_lng : null,
-    route: revealed ? route : null,
+    has_route: Array.isArray(route) && route.length > 0,
+    route_released: routeReleased,
+    route: crewHasRoute ? route : null,
   };
+  if (isCreator) {
+    const ids = rsvp_ids || [];
+    shaped.crew_going = ids.length;
+    shaped.crew_online = ids.filter((id) => isUserOnline(id)).length;
+  }
+  return shaped;
 }
 
 function validateRoute(route) {
@@ -44,8 +57,9 @@ function validateRoute(route) {
 router.get('/', requireAuth, async (req, res) => {
   const { rows } = await pool.query(
     `SELECT c.id, c.creator_id, u.nickname AS creator_nickname, c.name, c.description,
-            c.meet_lat, c.meet_lng, c.route, c.starts_at, c.status, c.created_at,
+            c.meet_lat, c.meet_lng, c.route, c.route_released_at, c.starts_at, c.status, c.created_at,
             (SELECT count(*) FROM cruise_rsvps r WHERE r.cruise_id = c.id) AS rsvp_count,
+            (SELECT array_agg(r.user_id) FROM cruise_rsvps r WHERE r.cruise_id = c.id) AS rsvp_ids,
             EXISTS(SELECT 1 FROM cruise_rsvps r WHERE r.cruise_id = c.id AND r.user_id = $1) AS my_rsvp
      FROM cruises c LEFT JOIN users u ON u.id = c.creator_id
      WHERE c.status = 'scheduled' AND c.starts_at > now() - interval '3 hours'
@@ -58,8 +72,9 @@ router.get('/', requireAuth, async (req, res) => {
 router.get('/:id', requireAuth, async (req, res) => {
   const { rows } = await pool.query(
     `SELECT c.id, c.creator_id, u.nickname AS creator_nickname, c.name, c.description,
-            c.meet_lat, c.meet_lng, c.route, c.starts_at, c.status, c.created_at,
+            c.meet_lat, c.meet_lng, c.route, c.route_released_at, c.starts_at, c.status, c.created_at,
             (SELECT count(*) FROM cruise_rsvps r WHERE r.cruise_id = c.id) AS rsvp_count,
+            (SELECT array_agg(r.user_id) FROM cruise_rsvps r WHERE r.cruise_id = c.id) AS rsvp_ids,
             EXISTS(SELECT 1 FROM cruise_rsvps r WHERE r.cruise_id = c.id AND r.user_id = $2) AS my_rsvp
      FROM cruises c LEFT JOIN users u ON u.id = c.creator_id WHERE c.id = $1`,
     [Number(req.params.id), req.userId]
@@ -102,6 +117,23 @@ router.post('/', requireAuth, async (req, res) => {
   const cruise = { ...rows[0], creator_nickname: req.nickname, rsvp_count: 0, my_rsvp: false };
   broadcast('cruise:new', { id: cruise.id });
   res.status(201).json({ cruise: shapeCruise(cruise, req.userId) });
+});
+
+// Host only: release the secret route to everyone who RSVP'd.
+router.post('/:id/release-route', requireAuth, async (req, res) => {
+  const cruiseId = Number(req.params.id);
+  const { rows } = await pool.query(
+    `UPDATE cruises SET route_released_at = COALESCE(route_released_at, now())
+     WHERE id = $1 AND creator_id = $2
+     RETURNING id, name`,
+    [cruiseId, req.userId]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'Only the host can release this route' });
+  const { rows: crew } = await pool.query('SELECT user_id FROM cruise_rsvps WHERE cruise_id = $1', [cruiseId]);
+  const crewIds = crew.map((r) => r.user_id).filter((id) => id !== req.userId);
+  broadcastTo(crewIds, 'cruise:route-released', { id: cruiseId, name: rows[0].name });
+  broadcast('cruise:update', { id: cruiseId });
+  res.json({ ok: true, notified: crewIds.filter((id) => isUserOnline(id)).length });
 });
 
 router.post('/:id/rsvp', requireAuth, async (req, res) => {

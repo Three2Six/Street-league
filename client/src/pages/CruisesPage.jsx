@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useWs } from '../context/WsContext.jsx';
 import { useNow } from '../hooks/useNow.js';
 import PageBackground from '../components/PageBackground.jsx';
+import { radioChirp, speak } from '../alerts.js';
 
 const DEFAULT_CENTER = [30.2672, -97.7431];
 const pointIcon = (emoji, className = 'marker-emoji') => L.divIcon({ html: emoji, className, iconSize: [28, 28], iconAnchor: [14, 14] });
@@ -99,8 +100,8 @@ function CreateCruiseForm({ onCreated }) {
         <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
       </label>
       <p className="muted">
-        Click the map to drop the meet-up pin 📍, then keep clicking to sketch an optional route 🔹. The location and route stay
-        hidden from everyone else until 1 hour before start.
+        Click the map to drop the meet-up pin 📍, then keep clicking to sketch an optional route 🔹. The meet-up spot shows 1 hour
+        before start. The route stays secret until you tap "Release route", and then only drivers who RSVP'd get it.
       </p>
       <MapContainer center={DEFAULT_CENTER} zoom={11} className="mini-map">
         <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -122,6 +123,21 @@ function CruiseCard({ cruise, currentUserId, onChanged, now }) {
   const revealAtMs = Date.parse(cruise.reveal_at);
   const isCreator = cruise.creator_id === currentUserId;
   const started = startsAtMs <= now;
+
+  const releaseRoute = async () => {
+    const online = cruise.crew_online ?? 0;
+    const going = cruise.crew_going ?? 0;
+    if (!window.confirm(`Release the route to your crew now? ${online} of ${going} going are online.`)) return;
+    setBusy(true);
+    try {
+      await api(`/cruises/${cruise.id}/release-route`, { method: 'POST' });
+      onChanged();
+    } catch (err) {
+      window.alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const toggleRsvp = async () => {
     setBusy(true);
@@ -165,6 +181,27 @@ function CruiseCard({ cruise, currentUserId, onChanged, now }) {
         </div>
       )}
 
+      {cruise.has_route && isCreator && (
+        <div className="cruise-route-host">
+          {cruise.route_released ? (
+            <span>✅ Route released to your crew</span>
+          ) : (
+            <>
+              <span>
+                🤫 Secret route · 👥 {cruise.crew_online ?? 0} of {cruise.crew_going ?? 0} going are online
+              </span>
+              <button disabled={busy} onClick={releaseRoute}>Release route</button>
+            </>
+          )}
+        </div>
+      )}
+      {cruise.has_route && !isCreator && !cruise.route && (
+        <div className="cruise-locked">
+          🤫 Secret route:{' '}
+          {cruise.my_rsvp ? "the host will release it to the crew. You'll hear when it drops." : 'RSVP to get it when the host releases it.'}
+        </div>
+      )}
+
       <div className="challenge-actions">
         <button disabled={busy} className={cruise.my_rsvp ? 'secondary' : ''} onClick={toggleRsvp}>
           {cruise.my_rsvp ? "I'm in ✅ (tap to cancel)" : "RSVP — I'm in! 🙋"}
@@ -191,7 +228,15 @@ export default function CruisesPage() {
   }, [Math.floor(now / 30_000)]);
 
   useEffect(() => {
-    const unsubs = [subscribe('cruise:new', load), subscribe('cruise:update', load)];
+    const unsubs = [
+      subscribe('cruise:new', load),
+      subscribe('cruise:update', load),
+      subscribe('cruise:route-released', ({ name }) => {
+        radioChirp();
+        speak(`Route is live for ${name}.`);
+        load();
+      }),
+    ];
     return () => unsubs.forEach((fn) => fn());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subscribe]);
