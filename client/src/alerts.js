@@ -62,18 +62,6 @@ export function sosAlarm() {
   }
 }
 
-// Short two-tone radio chirp for push-to-talk.
-export function radioChirp() {
-  try {
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    tone(1400, t, 0.06, 0.2, 'square');
-    tone(1000, t + 0.07, 0.08, 0.2, 'square');
-  } catch {
-    // ignore
-  }
-}
-
 export function speak(text) {
   try {
     if (!window.speechSynthesis) return;

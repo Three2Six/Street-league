@@ -9,7 +9,6 @@ import { DEVICES, isBluetoothSupported } from '../telemetry/devices.js';
 import { distanceMiles, mpsToMph } from '../geo.js';
 import PageBackground from '../components/PageBackground.jsx';
 import { useCoDriver } from '../hooks/useCoDriver.js';
-import { usePushToTalk } from '../hooks/usePushToTalk.js';
 import { showDistance } from '../codriver.js';
 import { markerHtml } from '../carIcons.js';
 import { bearingDegrees, directionsUrl, isAhead, sosAlarm, speak, unlockAudio, vibrate, warningChime } from '../alerts.js';
@@ -91,21 +90,6 @@ export default function MapPage() {
   const askedRef = useRef(new Set()); // report ids already asked "still there?"
   const myPositionRef = useRef(myPosition);
   myPositionRef.current = myPosition;
-
-  // Push-to-talk walkie-talkie
-  const ptt = usePushToTalk({ voiceOnRef: alertsOnRef });
-  const [myCruises, setMyCruises] = useState([]);
-  const [pttTarget, setPttTarget] = useState('nearby'); // 'nearby' or a cruise id
-  useEffect(() => {
-    api('/cruises')
-      .then(({ cruises }) => setMyCruises(cruises.filter((c) => c.my_rsvp || c.creator_id === user.id)))
-      .catch(() => {});
-  }, [user.id]);
-  const togglePtt = () => {
-    if (ptt.recording) ptt.stop();
-    else
-      ptt.start(pttTarget === 'nearby' ? { target: 'nearby' } : { target: 'cruise', cruiseId: Number(pttTarget) });
-  };
 
   // Co-driver mode
   const codriver = useCoDriver({ position: myPosition, speedMps, voiceOnRef: alertsOnRef });
@@ -368,18 +352,6 @@ export default function MapPage() {
             <button className="secondary" onClick={codriver.stop}>Stop</button>
           </div>
         )}
-        {ptt.incoming && (
-          <div className="banner ptt-banner">
-            📻 {ptt.incoming.nickname}
-            {ptt.incoming.target === 'cruise' && ptt.incoming.cruiseName ? ` · ${ptt.incoming.cruiseName}` : ' · nearby'}
-          </div>
-        )}
-        {ptt.recording && (
-          <div className="banner ptt-banner ptt-recording">
-            🔴 Talking… {ptt.secondsLeft}s left. Tap 🎙️ again to send.
-          </div>
-        )}
-        {ptt.status && <div className="banner">{ptt.status}</div>}
         {pickingDestination && (
           <div className="banner warning">
             Tap the map where you want to go.{' '}
@@ -494,28 +466,6 @@ export default function MapPage() {
           </Marker>
         ))}
       </MapContainer>
-
-      {ptt.supported && (
-        <div className="ptt-dock">
-          <button
-            className={`ptt-fab ${ptt.recording ? 'recording' : ''}`}
-            onClick={togglePtt}
-            title="Push-to-talk: tap to talk, tap again to send"
-          >
-            🎙️
-          </button>
-          {!ptt.recording && (
-            <select className="ptt-target" value={pttTarget} onChange={(e) => setPttTarget(e.target.value)}>
-              <option value="nearby">Nearby (10 mi)</option>
-              {myCruises.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  Cruise: {c.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-      )}
 
       <button className="sos-fab" onClick={openSosModal} title="Alert drivers within 10 miles that you need help">
         🆘 SOS
