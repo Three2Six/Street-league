@@ -10,6 +10,7 @@ import { distanceMiles, mpsToMph } from '../geo.js';
 import PageBackground from '../components/PageBackground.jsx';
 import { useCoDriver } from '../hooks/useCoDriver.js';
 import { showDistance } from '../codriver.js';
+import { markerHtml } from '../carIcons.js';
 import { bearingDegrees, directionsUrl, isAhead, sosAlarm, speak, unlockAudio, vibrate, warningChime } from '../alerts.js';
 
 const DEFAULT_CENTER = [30.2672, -97.7431]; // Austin, TX — used until we know where the user is
@@ -28,6 +29,15 @@ const ALERTS_KEY = 'psl-alerts-on';
 
 function divIcon(html, className) {
   return L.divIcon({ html, className, iconSize: [32, 32], iconAnchor: [16, 16] });
+}
+
+function carIcon(avatar, heading, nickname, extraClass = '') {
+  return L.divIcon({
+    html: markerHtml(avatar, heading, nickname),
+    className: `car-marker-wrap ${extraClass}`,
+    iconSize: [60, 64],
+    iconAnchor: [30, 24],
+  });
 }
 
 function RecenterOnce({ position }) {
@@ -412,13 +422,13 @@ export default function MapPage() {
         <FlyTo target={flyTarget} />
 
         {myPosition && (
-          <Marker position={myPosition} icon={divIcon(user.avatar || '🚗', 'marker-emoji marker-self')}>
+          <Marker position={myPosition} icon={carIcon(user.avatar, heading, 'You', 'car-self')} zIndexOffset={1000}>
             <Popup>You ({user.nickname})</Popup>
           </Marker>
         )}
 
         {othersList.map((u) => (
-          <Marker key={u.id} position={[u.lat, u.lng]} icon={divIcon(u.avatar || '🚙', 'marker-emoji')}>
+          <Marker key={u.id} position={[u.lat, u.lng]} icon={carIcon(u.avatar, u.heading, u.nickname)}>
             <Popup>{u.nickname}</Popup>
           </Marker>
         ))}

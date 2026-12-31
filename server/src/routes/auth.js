@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { broadcast } from '../ws.js';
-import { FOUNDER_AVATARS, ALL_AVATARS } from '../avatars.js';
+import { FOUNDER_AVATARS, isValidAvatar } from '../avatars.js';
 import { hasActiveAccess } from '../access.js';
 
 const router = Router();
@@ -154,7 +154,7 @@ router.patch('/visibility', requireAuth, async (req, res) => {
 
 router.patch('/avatar', requireAuth, async (req, res) => {
   const avatar = req.body?.avatar;
-  if (!ALL_AVATARS.includes(avatar)) {
+  if (!isValidAvatar(avatar)) {
     return res.status(400).json({ error: 'Invalid avatar choice' });
   }
   if (FOUNDER_AVATARS.includes(avatar)) {
